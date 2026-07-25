@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app.config import PORT, supabase
-from app.routers import auth
+from app.routers import auth, protected, public
 
 app = FastAPI(
     title="Auth - Login & Protect",
@@ -10,6 +10,8 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+app.include_router(public.router)
+app.include_router(protected.router)
 
 
 @app.on_event("startup")
