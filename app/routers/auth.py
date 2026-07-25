@@ -1,8 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from supabase_auth.errors import AuthApiError
+from supabase_auth.types import User
 
 from app.config import supabase
+from app.dependencies import bearer_scheme, get_current_user
 from app.schemas import AuthCredentials
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -54,3 +57,15 @@ async def login(credentials: AuthCredentials):
         "expires_in": result.session.expires_in,
         "user": result.user.model_dump(mode="json") if result.user else None,
     }
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    user: User = Depends(get_current_user),
+):
+    # get_user (inside get_current_user) already confirmed this token is
+    # valid, so admin.sign_out only needs the anon key + the user's own
+    # token - no service_role key required, unlike most other admin.* calls.
+    supabase.auth.admin.sign_out(credentials.credentials, "global")
+    return Response(status_code=204)

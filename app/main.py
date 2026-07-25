@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from app.config import PORT, supabase
 from app.routers import auth, protected, public
@@ -12,6 +13,14 @@ app = FastAPI(
 app.include_router(auth.router)
 app.include_router(public.router)
 app.include_router(protected.router)
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    # Normalizes FastAPI's default {"detail": ...} body to {"error": ...} so
+    # every error response in this API (signup/login/protected routes alike)
+    # shares one shape.
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
 
 @app.on_event("startup")

@@ -1,43 +1,27 @@
-from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
-from supabase_auth.errors import AuthApiError
+from fastapi import APIRouter, Depends
+from supabase_auth.types import User
 
-from app.config import supabase
+from app.dependencies import get_current_user
 
 router = APIRouter(prefix="/protected", tags=["protected"])
 
 
-def extract_bearer_token(authorization_header: str | None) -> str | None:
-    """Pull the raw token out of an 'Authorization: Bearer <token>' header."""
-    if not authorization_header:
-        return None
-    parts = authorization_header.split(" ")
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
-        return None
-    return parts[1]
-
-
-@router.get("/profile")
-async def profile(request: Request):
-    token = extract_bearer_token(request.headers.get("authorization"))
-    if not token:
-        return JSONResponse(
-            status_code=401, content={"error": "Access token required"}
-        )
-
-    try:
-        result = supabase.auth.get_user(token)
-    except AuthApiError:
-        result = None
-
-    if not result or not result.user:
-        return JSONResponse(
-            status_code=401, content={"error": "Invalid or expired token"}
-        )
-
-    user = result.user
+def serialize_user(user: User) -> dict:
     return {
         "id": user.id,
         "email": user.email,
         "created_at": user.created_at.isoformat() if user.created_at else None,
+    }
+
+
+@router.get("/profile")
+async def profile(user: User = Depends(get_current_user)):
+    return serialize_user(user)
+
+
+@router.get("/dashboard")
+async def dashboard(user: User = Depends(get_current_user)):
+    return {
+        "message": f"Welcome back, {user.email}!",
+        "user": serialize_user(user),
     }
