@@ -11,7 +11,15 @@ from app.schemas import AuthCredentials
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/signup", status_code=201)
+@router.post(
+    "/signup",
+    status_code=201,
+    summary="Create a new user account",
+    responses={
+        201: {"description": "User created"},
+        400: {"description": "Missing email/password, or Supabase rejected the signup"},
+    },
+)
 async def signup(credentials: AuthCredentials):
     if not credentials.email or not credentials.password:
         return JSONResponse(
@@ -32,7 +40,15 @@ async def signup(credentials: AuthCredentials):
     )
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    summary="Authenticate user & return JWT",
+    responses={
+        200: {"description": "Access token, refresh token, and user issued"},
+        400: {"description": "Missing email/password"},
+        401: {"description": "Invalid login credentials"},
+    },
+)
 async def login(credentials: AuthCredentials):
     if not credentials.email or not credentials.password:
         return JSONResponse(
@@ -59,7 +75,15 @@ async def login(credentials: AuthCredentials):
     }
 
 
-@router.post("/logout", status_code=204)
+@router.post(
+    "/logout",
+    status_code=204,
+    summary="Terminate the user session",
+    responses={
+        204: {"description": "Session terminated"},
+        401: {"description": "Missing, invalid, or expired token"},
+    },
+)
 async def logout(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     user: User = Depends(get_current_user),
