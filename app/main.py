@@ -1,12 +1,15 @@
 from fastapi import FastAPI
 
 from app.config import PORT, supabase
+from app.routers import auth
 
 app = FastAPI(
     title="Auth - Login & Protect",
     description="A small API demonstrating Supabase-backed authentication and route protection.",
     version="1.0.0",
 )
+
+app.include_router(auth.router)
 
 
 @app.on_event("startup")
