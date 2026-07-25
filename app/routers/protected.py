@@ -1,5 +1,8 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from supabase_auth.errors import AuthApiError
+
+from app.config import supabase
 
 router = APIRouter(prefix="/protected", tags=["protected"])
 
@@ -22,6 +25,19 @@ async def profile(request: Request):
             status_code=401, content={"error": "Access token required"}
         )
 
-    # Token format is present, but not verified against Supabase yet - that
-    # comes in Stage 3.
-    return {"note": "token received, verification not implemented yet"}
+    try:
+        result = supabase.auth.get_user(token)
+    except AuthApiError:
+        result = None
+
+    if not result or not result.user:
+        return JSONResponse(
+            status_code=401, content={"error": "Invalid or expired token"}
+        )
+
+    user = result.user
+    return {
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+    }
